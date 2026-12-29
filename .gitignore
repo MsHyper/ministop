@@ -69,3 +69,6 @@ Testing/
 
 #environment data
 .env
+
+#emulator
+esp32sim-0.5.0-linux-x86_64/

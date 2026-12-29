@@ -7,6 +7,7 @@ if __name__ == "__main__":
     station = os.getenv('STATION')
     directions = os.getenv("DIRECTIONS").split('&')
     response = requests.get("https://infranode.dev/api/v1/live/frankfurt-am-main/departures?station=" + station)
+    print(response.json())
     timetable = []
     for depature in response.json()["data"]["payload"]["departures"]:
         for direction in directions:

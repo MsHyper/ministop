@@ -4,7 +4,7 @@ This project aims to build a miniature bus/train stop with integration of realti
 *status*: early planing, first goal is just for one station only
 
 ## Todo
- - [ ] find a usable api for the realtime departure times
+ - [ x ] find a usable api for the realtime departure times
  - [ ] plan and build the electronics part of the device
  - [ ] program a first prototype with access to the live data
  - [ ] design the stop
