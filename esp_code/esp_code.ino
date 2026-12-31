@@ -4,6 +4,7 @@
 #include <Preferences.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
+#include <UrlEncode.h>
 
 #define DEPARTURE_LENGTH 10
 
@@ -14,8 +15,9 @@ Preferences prefs;
 String station = "Frankfurt am Main Hauptbahnhof";
 String directions = ""; 
 String directionArr[20];
+int stringCount = 0;
 
-const int apiRequestInterval = 1000;
+const int apiRequestInterval = 30000;
 unsigned long lastRequest = 0;
 
 struct DepartureEntry{
@@ -63,8 +65,6 @@ void setup() {
   // Starting the AP
   bool res;
   res = wm.autoConnect("ESP32_Config_AP", "pizza4tre");
- 
-  
   
   if(!res){
     Serial.println("Failed to connect or hit timeout.");
@@ -101,7 +101,7 @@ void setup() {
     Serial.println(directions);
     Serial.println("-----------------------------");
   }
-  int stringCount = 0;
+
   // Turning the directions into an array
   while (directions.length() > 0)
   {
@@ -125,7 +125,7 @@ void loop() {
   if(currentTime >= apiRequestInterval + lastRequest){
     if(WiFi.status() == WL_CONNECTED){
       HTTPClient http;
-      String serverPath = serverName + "?station=" + station;
+      String serverPath = serverName + "?station=" + urlEncode(station);
 
       http.begin(serverPath.c_str());
 
@@ -136,9 +136,9 @@ void loop() {
         Serial.print("HTTP Response code: ");
         Serial.println(httpResponseCode);
         String payload = http.getString();
-
+        //not correct position
+        lastRequest = millis();
         JsonDocument doc;
-
         DeserializationError error = deserializeJson(doc, payload);
 
         if (error) {
@@ -151,10 +151,21 @@ void loop() {
         int index = 0;
         for(JsonObject departureJson : doc["data"]["payload"]["departures"].as<JsonArray>()){
           if(index >= DEPARTURE_LENGTH) break;
-          for(String direction : directionArr){
-            if(direction.length() == 0) continue;
+          //needs cleanup 
+          if(stringCount == 0){
             String directionJson = departureJson["direction"];
+            Serial.print("I was here");
+            DepartureEntry departureStruct = DepartureEntry();
+            departureStruct.line = departureJson["line"].as<String>();
+            departureStruct.remainingTime = departureJson["remainingTime"];
+            departureStruct.direction = departureJson["direction"].as<String>();
+            departures.departures[index++] = departureStruct;
+          } else {
+            for(int i = 0; i < stringCount; i++){
+            String directionJson = departureJson["direction"];
+            String direction = directionArr[i];
             if(directionJson && directionJson.indexOf(direction) != -1){
+             Serial.print("I was here");
              DepartureEntry departureStruct = DepartureEntry();
              departureStruct.line = departureJson["line"].as<String>();
              departureStruct.remainingTime = departureJson["remainingTime"];
@@ -163,17 +174,27 @@ void loop() {
              break;
             }
           }
+          }
+          
         }
+        Serial.println(doc.as<String>());
+        Serial.println("-------------------------");
+        for(DepartureEntry dp : departures.departures){
+          Serial.println("line: " + dp.line);
+          Serial.println("remainingTime: " + String(dp.remainingTime));
+          Serial.println("direction: " + dp.direction);
+          Serial.println("-------------------------");
+    }
       } else {
         // Here error Handling
       }
       http.end();
-      lastRequest = millis();
+      
     } else {
       // display fail on screen
     }
-
     //Display logic
+
   }
 
 }
